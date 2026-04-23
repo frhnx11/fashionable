@@ -1,34 +1,12 @@
-import { swatch, fileIcon, logoShirt, stylishShirt } from "../assets";
+import { swatch, designIcon } from "../assets";
 
 export const EditorTabs = [
+  {
+    name: "designpicker",
+    icon: designIcon,
+  },
   {
     name: "colorpicker",
     icon: swatch,
   },
-  {
-    name: "filepicker",
-    icon: fileIcon,
-  }
 ];
-
-export const FilterTabs = [
-  {
-    name: "logoShirt",
-    icon: logoShirt,
-  },
-  {
-    name: "stylishShirt",
-    icon: stylishShirt,
-  },
-];
-
-export const DecalTypes = {
-  logo: {
-    stateProperty: "logoDecal",
-    filterTab: "logoShirt",
-  },
-  full: {
-    stateProperty: "fullDecal",
-    filterTab: "stylishShirt",
-  },
-};

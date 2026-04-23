@@ -1,11 +1,6 @@
 import CustomButton from "./CustomButton";
 import ColorPicker from "./ColorPicker";
-import FilePicker from "./FilePicker";
+import DesignPicker from "./DesignPicker";
 import Tab from "./Tab";
 
-export { 
-  CustomButton,
-  ColorPicker,
-  FilePicker,
-  Tab,
-};
+export { CustomButton, ColorPicker, DesignPicker, Tab };

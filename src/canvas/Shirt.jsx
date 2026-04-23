@@ -1,56 +1,57 @@
-import { easing } from "maath";
+import { useEffect, useMemo } from "react";
+import * as THREE from "three";
 import { useSnapshot } from "valtio";
-import { useFrame } from "@react-three/fiber";
-import { Decal, useGLTF, useTexture } from "@react-three/drei";
+import { Decal, useGLTF } from "@react-three/drei";
 
 import state from "../store";
+import { paintPatternOnCanvas } from "../config/designs";
 
 const Shirt = () => {
   const snap = useSnapshot(state);
   const { nodes, materials } = useGLTF("/shirt_baked.glb");
 
-  const logoTexture = useTexture(snap.logoDecal);
-  const fullTexture = useTexture(snap.fullDecal);
+  const { canvas, texture } = useMemo(() => {
+    const c = document.createElement("canvas");
+    c.width = 512;
+    c.height = 512;
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 8;
+    return { canvas: c, texture: t };
+  }, []);
 
-  useFrame((state, delta) =>
-    easing.dampC(materials.lambert1.color, snap.color, 0.25, delta)
-  );
-
-  const stateString = JSON.stringify(snap);
+  useEffect(() => {
+    paintPatternOnCanvas(canvas, snap.shirt.patternId, {
+      bg: snap.shirt.bgColor,
+      fg: snap.shirt.fgColor,
+      scale: snap.shirt.patternScale,
+    });
+    texture.needsUpdate = true;
+  }, [
+    canvas,
+    texture,
+    snap.shirt.patternId,
+    snap.shirt.patternScale,
+    snap.shirt.bgColor,
+    snap.shirt.fgColor,
+  ]);
 
   return (
-    <group key={stateString}>
-      <mesh
-        castShadow
-        geometry={nodes.T_Shirt_male.geometry}
-        material={materials.lambert1}
-        material-roughness={1}
-        dispose={null}
-      >
-        {/* T-shirt full texture */}
-        {snap.isFullTexture && (
-          <Decal
-            position={[0, 0, 0]}
-            rotation={[0, 0, 0]}
-            scale={1}
-            map={fullTexture}
-          />
-        )}
-
-        {/* T-shirt logo */}
-        {snap.isLogoTexture && (
-          <Decal
-            position={[0, 0.04, 0.15]}
-            rotation={[0, 0, 0]}
-            scale={0.15}
-            map={logoTexture}
-            anisotropy={16}
-            depthTest={false}
-            depthWrite={true}
-          />
-        )}
-      </mesh>
-    </group>
+    <mesh
+      castShadow
+      geometry={nodes.T_Shirt_male.geometry}
+      material={materials.lambert1}
+      material-roughness={1}
+      material-color="#ffffff"
+      dispose={null}
+    >
+      <Decal
+        position={[0, 0, 0]}
+        rotation={[0, 0, 0]}
+        scale={1}
+        map={texture}
+      />
+    </mesh>
   );
 };
 

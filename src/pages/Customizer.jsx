@@ -3,152 +3,151 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useSnapshot } from "valtio";
 
 import state from "../store";
-import { download } from "../assets";
-import { downloadCanvasToImage, reader } from "../config/helpers";
-import { EditorTabs, FilterTabs, DecalTypes } from "../config/constants";
+import { EditorTabs } from "../config/constants";
 import { fadeAnimation, slideAnimation } from "../config/motion";
-import {
-  ColorPicker,
-  CustomButton,
-  FilePicker,
-  Tab,
-} from "../components";
+import { ColorPicker, CustomButton, DesignPicker, Tab } from "../components";
 
 const Customizer = () => {
   const snap = useSnapshot(state);
-  const [file, setFile] = useState("");
-  const [activeEditorTab, setActiveEditorTab] = useState("");
-  const [activeFilterTab, setActiveFilterTab] = useState({
-    logoShirt: true,
-    stylishShirt: false,
-  });
+  const [activeShirtTab, setActiveShirtTab] = useState("");
+  const [activePantsTab, setActivePantsTab] = useState("");
+  const shirtTabsRef = useRef(null);
+  const pantsTabsRef = useRef(null);
 
-  const editorTabRef = useRef(null);
-
-  // Closes the tab if clicked out
   useEffect(() => {
     const handleClickOutside = (event) => {
-      if (editorTabRef.current && !editorTabRef.current.contains(event.target)) {
-        setActiveEditorTab("");
+      if (
+        shirtTabsRef.current &&
+        !shirtTabsRef.current.contains(event.target)
+      ) {
+        setActiveShirtTab("");
+      }
+      if (
+        pantsTabsRef.current &&
+        !pantsTabsRef.current.contains(event.target)
+      ) {
+        setActivePantsTab("");
       }
     };
-
     document.addEventListener("mousedown", handleClickOutside);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // show tab content depending on the activeTab, or close it if clicked again
-  const generateTabContent = () => {
-    switch (activeEditorTab) {
+  const toggleTab = (setter, name) => {
+    setter((prev) => (prev === name ? "" : name));
+  };
+
+  const handleSave = () => {
+    const canvas = document.querySelector("canvas");
+    if (!canvas) return;
+    const dataUrl = canvas.toDataURL("image/png");
+    const link = document.createElement("a");
+    link.href = dataUrl;
+    link.download = `outfit-${Date.now()}.png`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const renderTabContent = (tabName, subject, side) => {
+    switch (tabName) {
+      case "designpicker":
+        return <DesignPicker subject={subject} side={side} />;
       case "colorpicker":
-        return <ColorPicker />;
-      case "filepicker":
-        return <FilePicker file={file} setFile={setFile} readFile={readFile} />;
+        return <ColorPicker subject={subject} side={side} />;
       default:
         return null;
     }
-  };
-
-  // Handles click on tab: opens tab or closes it if clicked again
-  const handleTabClick = (tabName) => {
-    setActiveEditorTab((prevTab) => (prevTab === tabName ? "" : tabName)); // Toggle tab
-  };
-
-  const handleDecals = (type, result) => {
-    const decalType = DecalTypes[type];
-    state[decalType.stateProperty] = result;
-
-    if (!activeFilterTab[decalType.filterTab]) {
-      handleActiveFilterTab(decalType.filterTab);
-    }
-  };
-
-  const handleActiveFilterTab = (tabName) => {
-    switch (tabName) {
-      case "logoShirt":
-        state.isLogoTexture = !activeFilterTab[tabName];
-        break;
-      case "stylishShirt":
-        state.isFullTexture = !activeFilterTab[tabName];
-        break;
-      default:
-        state.isLogoTexture = true;
-        state.isFullTexture = false;
-        break;
-    }
-
-    setActiveFilterTab((prevState) => ({
-      ...prevState,
-      [tabName]: !prevState[tabName],
-    }));
-  };
-
-  const readFile = (type) => {
-    reader(file).then((result) => {
-      handleDecals(type, result);
-      setActiveEditorTab("");
-    });
   };
 
   return (
     <AnimatePresence>
       {!snap.intro && (
         <>
-          {/* left menu tabs */}
+          {/* Left column — Shirt controls */}
           <motion.div
-            key="custom"
+            key="shirt-tabs"
             className="absolute top-0 left-0 z-10"
             {...slideAnimation("left")}
           >
-            <div className="flex items-center min-h-screen" ref={editorTabRef}>
-              <div className="editortabs-container tabs">
+            <div className="flex items-center min-h-screen" ref={shirtTabsRef}>
+              <div className="editortabs-container">
+                <div className="text-[10px] uppercase tracking-wider text-white/80 font-bold">
+                  Shirt
+                </div>
                 {EditorTabs.map((tab) => (
                   <Tab
-                    key={tab.name}
+                    key={`shirt-${tab.name}`}
                     tab={tab}
-                    handleClick={() => handleTabClick(tab.name)}
+                    handleClick={() =>
+                      toggleTab(setActiveShirtTab, tab.name)
+                    }
                   />
                 ))}
-
-                {generateTabContent()}
+                {renderTabContent(activeShirtTab, "shirt", "left")}
               </div>
             </div>
           </motion.div>
 
-          {/* Go back button */}
+          {/* Right column — Pants controls */}
           <motion.div
-            className="absolute z-10 top-5 right-5"
+            key="pants-tabs"
+            className="absolute top-0 right-0 z-10"
+            {...slideAnimation("right")}
+          >
+            <div className="flex items-center min-h-screen" ref={pantsTabsRef}>
+              <div className="editortabs-container mr-1 ml-0">
+                <div className="text-[10px] uppercase tracking-wider text-white/80 font-bold">
+                  Pants
+                </div>
+                {EditorTabs.map((tab) => (
+                  <Tab
+                    key={`pants-${tab.name}`}
+                    tab={tab}
+                    handleClick={() =>
+                      toggleTab(setActivePantsTab, tab.name)
+                    }
+                  />
+                ))}
+                {renderTabContent(activePantsTab, "pants", "right")}
+              </div>
+            </div>
+          </motion.div>
+
+          {/* Brand — top left */}
+          <motion.div
+            className="absolute z-20 top-3 sm:top-5 left-4 sm:left-8 flex items-center gap-2 pointer-events-none"
+            {...fadeAnimation}
+          >
+            <img
+              src="./threejs.png"
+              alt="logo"
+              className="w-6 h-6 sm:w-8 sm:h-8 object-contain"
+            />
+            <span className="brand text-white text-lg sm:text-2xl">
+              Fashionable
+            </span>
+          </motion.div>
+
+          {/* Top action bar — centered, responsive */}
+          <motion.div
+            className="absolute z-20 top-3 sm:top-5 left-1/2 -translate-x-1/2 flex items-center gap-2 sm:gap-3"
             {...fadeAnimation}
           >
             <CustomButton
               type="filled"
               title="Go Back"
               handleClick={() => (state.intro = true)}
-              customStyles="w-fit px-4 py-2.5 font-bold text-sm"
+              color="#ffffff"
+              customStyles="w-fit whitespace-nowrap"
             />
-          </motion.div>
-
-          {/* filter tabs */}
-          <motion.div className="filtertabs-container" {...slideAnimation("up")}>
-            {FilterTabs.map((tab) => (
-              <Tab
-                key={tab.name}
-                tab={tab}
-                isFilterTab
-                isActiveTab={activeFilterTab[tab.name]}
-                handleClick={() => handleActiveFilterTab(tab.name)}
-              />
-            ))}
-
-            <button className="download-btn" onClick={downloadCanvasToImage}>
-              <img
-                src={download}
-                alt="Download Image"
-                className="w-3/5 h-3/5 object-contain"
-              />
-            </button>
+            <CustomButton
+              type="filled"
+              title="Save"
+              handleClick={handleSave}
+              color="#10B981"
+              customStyles="w-fit whitespace-nowrap"
+            />
           </motion.div>
         </>
       )}
